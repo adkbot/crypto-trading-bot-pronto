@@ -7,6 +7,7 @@ import TradeHistory from './TradeHistory';
 import MarketAnalysis from './MarketAnalysis';
 import TradingLogs from './TradingLogs';
 import BotSettings from './BotSettings';
+import SampleDataButton from './SampleDataButton';
 
 export default function TradingDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -23,7 +24,10 @@ export default function TradingDashboard() {
             Sistema Avançado de Day Trade com Análise Wyckoff, VWAP e SPX GEx
           </p>
         </div>
-        <BotControls />
+        <div className="flex items-center gap-4">
+          <SampleDataButton />
+          <BotControls />
+        </div>
       </div>
 
       {/* Performance Overview */}

@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { TrendingUp, TrendingDown, Clock, Target, Shield } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, Target, Shield, BarChart3 } from 'lucide-react';
 import backend from '~backend/client';
 
 export default function OpenTrades() {
