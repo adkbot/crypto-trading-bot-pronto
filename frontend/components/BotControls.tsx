@@ -3,12 +3,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { Play, Pause, Square, Activity, Zap } from 'lucide-react';
-import backend from '~backend/client';
+import { Play, Pause, Square, Activity, Zap, AlertTriangle } from 'lucide-react';
+import { useBackend } from '../hooks/useBackend';
 
 export default function BotControls() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const backend = useBackend();
 
   const { data: status } = useQuery({
     queryKey: ['bot-status'],
@@ -20,8 +21,9 @@ export default function BotControls() {
       backend.trading.controlBot({ action }),
     onSuccess: (data) => {
       toast({
-        title: 'Sucesso',
+        title: data.success ? 'Sucesso' : 'Erro',
         description: data.message,
+        variant: data.success ? 'default' : 'destructive',
       });
       queryClient.invalidateQueries({ queryKey: ['bot-status'] });
       
@@ -50,6 +52,7 @@ export default function BotControls() {
 
   const isRunning = status?.isRunning || false;
   const isPaused = status?.isPaused || false;
+  const hasCredentials = status?.hasCredentials || false;
 
   return (
     <div className="flex items-center gap-4">
@@ -66,13 +69,21 @@ export default function BotControls() {
         {isRunning ? 'Automático' : isPaused ? 'Pausado' : 'Parado'}
       </Badge>
 
+      {!hasCredentials && (
+        <Badge className="bg-yellow-600 hover:bg-yellow-700 text-white flex items-center gap-1">
+          <AlertTriangle className="w-3 h-3" />
+          Sem Credenciais
+        </Badge>
+      )}
+
       {/* Control Buttons */}
       <div className="flex gap-2">
         <Button
           onClick={() => handleControl('start')}
-          disabled={isRunning || controlMutation.isPending}
+          disabled={isRunning || controlMutation.isPending || !hasCredentials}
           size="sm"
-          className="bg-green-600 hover:bg-green-700 text-white"
+          className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
+          title={!hasCredentials ? 'Configure suas credenciais primeiro' : ''}
         >
           <Play className="w-4 h-4 mr-2" />
           Iniciar Automático

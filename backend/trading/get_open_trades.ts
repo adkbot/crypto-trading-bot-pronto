@@ -1,4 +1,5 @@
 import { api } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
 import { tradingDB } from "./db";
 import type { Trade } from "./types";
 
@@ -6,10 +7,12 @@ interface OpenTradesResponse {
   trades: Trade[];
 }
 
-// Retrieves all currently open trading positions.
+// Retrieves all currently open trading positions for the authenticated user.
 export const getOpenTrades = api<void, OpenTradesResponse>(
-  { expose: true, method: "GET", path: "/trading/trades/open" },
+  { auth: true, expose: true, method: "GET", path: "/trading/trades/open" },
   async () => {
+    const auth = getAuthData()!;
+    
     const rows = await tradingDB.queryAll`
       SELECT 
         id,
@@ -26,9 +29,10 @@ export const getOpenTrades = api<void, OpenTradesResponse>(
         exchange_order_id,
         entry_time,
         exit_time,
-        duration_minutes
+        duration_minutes,
+        user_id
       FROM trades 
-      WHERE status = 'open'
+      WHERE status = 'open' AND user_id = ${auth.userID}
       ORDER BY entry_time DESC
     `;
 
@@ -48,6 +52,7 @@ export const getOpenTrades = api<void, OpenTradesResponse>(
       entryTime: new Date(row.entry_time),
       exitTime: row.exit_time ? new Date(row.exit_time) : undefined,
       durationMinutes: Number(row.duration_minutes),
+      userId: row.user_id,
     }));
 
     return { trades };

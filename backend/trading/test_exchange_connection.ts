@@ -1,4 +1,5 @@
 import { api } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
 import { tradingDB } from "./db";
 
 interface TestConnectionResponse {
@@ -8,23 +9,30 @@ interface TestConnectionResponse {
   symbols?: string[];
 }
 
-// Tests the connection to the exchange and retrieves available trading pairs.
+// Tests the connection to the exchange using the authenticated user's credentials.
 export const testExchangeConnection = api<void, TestConnectionResponse>(
-  { expose: true, method: "POST", path: "/trading/test-connection" },
+  { auth: true, expose: true, method: "POST", path: "/trading/test-connection" },
   async () => {
+    const auth = getAuthData()!;
+
     try {
-      // Get current config to retrieve API credentials
-      const config = await tradingDB.queryRow`
-        SELECT exchange FROM bot_config ORDER BY id DESC LIMIT 1
+      // Get user's credentials
+      const credentials = await tradingDB.queryRow`
+        SELECT exchange, is_active FROM user_credentials 
+        WHERE user_id = ${auth.userID}
       `;
 
-      if (!config) {
-        throw new Error("Bot configuration not found");
+      if (!credentials) {
+        throw new Error("Credenciais não encontradas. Configure suas API keys primeiro.");
+      }
+
+      if (!credentials.is_active) {
+        throw new Error("Credenciais não estão ativas. Verifique suas API keys.");
       }
 
       // In a real implementation, this would:
-      // 1. Retrieve encrypted API credentials from secure storage
-      // 2. Initialize the exchange client (ccxt)
+      // 1. Decrypt the stored API credentials
+      // 2. Initialize the exchange client (ccxt) with user's credentials
       // 3. Test the connection and fetch available symbols
       // 4. Return the list of valid trading pairs
 
@@ -36,16 +44,16 @@ export const testExchangeConnection = api<void, TestConnectionResponse>(
 
       // Log the connection test
       await tradingDB.exec`
-        INSERT INTO trading_logs (level, message, data)
+        INSERT INTO trading_logs (level, message, data, user_id)
         VALUES ('info', 'Exchange connection test performed', ${JSON.stringify({ 
-          exchange: config.exchange,
+          exchange: credentials.exchange,
           symbolsFound: mockSymbols.length 
-        })})
+        })}, ${auth.userID})
       `;
 
       return {
         success: true,
-        message: `Conexão com ${config.exchange} testada com sucesso`,
+        message: `Conexão com ${credentials.exchange} testada com sucesso`,
         availableSymbols: mockSymbols.length,
         symbols: mockSymbols,
       };
@@ -54,13 +62,17 @@ export const testExchangeConnection = api<void, TestConnectionResponse>(
       
       // Log the error
       await tradingDB.exec`
-        INSERT INTO trading_logs (level, message, data)
+        INSERT INTO trading_logs (level, message, data, user_id)
         VALUES ('error', 'Exchange connection test failed', ${JSON.stringify({ 
           error: error instanceof Error ? error.message : 'Unknown error'
-        })})
+        })}, ${auth.userID})
       `;
 
-      throw new Error('Falha ao testar conexão com a exchange. Verifique suas credenciais API.');
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Falha ao testar conexão com a exchange',
+        availableSymbols: 0,
+      };
     }
   }
 );

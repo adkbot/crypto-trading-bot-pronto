@@ -14,6 +14,7 @@ export interface Trade {
   entryTime: Date;
   exitTime?: Date;
   durationMinutes: number;
+  userId?: string;
 }
 
 export interface MarketData {
@@ -28,6 +29,7 @@ export interface MarketData {
   volume: number;
   vwap?: number;
   wyckoffPhase?: 'accumulation' | 'markup' | 'distribution' | 'markdown';
+  userId?: string;
 }
 
 export interface BotConfig {
@@ -39,6 +41,20 @@ export interface BotConfig {
   maxDailyTrades: number;
   dailyProfitTarget?: number;
   isActive: boolean;
+  userId?: string;
+}
+
+export interface UserCredentials {
+  id: number;
+  userId: string;
+  exchange: string;
+  hasApiKey: boolean;
+  hasApiSecret: boolean;
+  hasPassphrase: boolean;
+  isTestnet: boolean;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface TradingLog {
@@ -47,6 +63,7 @@ export interface TradingLog {
   message: string;
   data?: any;
   createdAt: Date;
+  userId?: string;
 }
 
 export interface WyckoffAnalysis {
@@ -94,4 +111,5 @@ export interface BotStatus {
   openTrades: number;
   todayTrades: number;
   lastUpdate: Date;
+  hasCredentials: boolean;
 }

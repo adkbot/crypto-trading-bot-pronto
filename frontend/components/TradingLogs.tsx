@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { FileText, AlertTriangle, Info, AlertCircle, RefreshCw } from 'lucide-react';
-import backend from '~backend/client';
+import { useBackend } from '../hooks/useBackend';
 
 export default function TradingLogs() {
+  const backend = useBackend();
   const [selectedLevel, setSelectedLevel] = useState<'info' | 'warning' | 'error' | undefined>();
 
   const { data: logsData, refetch, isRefetching } = useQuery({

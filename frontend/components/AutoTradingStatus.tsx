@@ -4,9 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Zap, TrendingUp, Target, Clock, BarChart3 } from 'lucide-react';
-import backend from '~backend/client';
+import { useBackend } from '../hooks/useBackend';
 
 export default function AutoTradingStatus() {
+  const backend = useBackend();
+  
   const { data: autoStatus } = useQuery({
     queryKey: ['auto-trading-status'],
     queryFn: () => backend.trading.getAutoTradingStatus(),

@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Clock, Target, Shield, BarChart3 } from 'lucide-react';
-import backend from '~backend/client';
+import { useBackend } from '../hooks/useBackend';
 
 export default function OpenTrades() {
+  const backend = useBackend();
+  
   const { data: tradesData } = useQuery({
     queryKey: ['open-trades'],
     queryFn: () => backend.trading.getOpenTrades(),

@@ -1,4 +1,5 @@
 import { api } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
 import { tradingDB } from "./db";
 import type { Trade } from "./types";
 
@@ -12,16 +13,18 @@ interface TradeHistoryResponse {
   total: number;
 }
 
-// Retrieves the trading history with pagination.
+// Retrieves the trading history for the authenticated user with pagination.
 export const getTradeHistory = api<TradeHistoryParams, TradeHistoryResponse>(
-  { expose: true, method: "GET", path: "/trading/trades/history" },
+  { auth: true, expose: true, method: "GET", path: "/trading/trades/history" },
   async (params) => {
+    const auth = getAuthData()!;
     const limit = params.limit || 50;
     const offset = params.offset || 0;
 
     // Get total count
     const countResult = await tradingDB.queryRow`
-      SELECT COUNT(*) as total FROM trades WHERE status = 'closed'
+      SELECT COUNT(*) as total FROM trades 
+      WHERE status = 'closed' AND user_id = ${auth.userID}
     `;
 
     // Get trades with pagination
@@ -41,9 +44,10 @@ export const getTradeHistory = api<TradeHistoryParams, TradeHistoryResponse>(
         exchange_order_id,
         entry_time,
         exit_time,
-        duration_minutes
+        duration_minutes,
+        user_id
       FROM trades 
-      WHERE status = 'closed'
+      WHERE status = 'closed' AND user_id = ${auth.userID}
       ORDER BY exit_time DESC
       LIMIT ${limit} OFFSET ${offset}
     `;
@@ -64,6 +68,7 @@ export const getTradeHistory = api<TradeHistoryParams, TradeHistoryResponse>(
       entryTime: new Date(row.entry_time),
       exitTime: row.exit_time ? new Date(row.exit_time) : undefined,
       durationMinutes: Number(row.duration_minutes),
+      userId: row.user_id,
     }));
 
     return {

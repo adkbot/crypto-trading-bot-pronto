@@ -2,9 +2,11 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, Target, Clock, BarChart3, AlertTriangle } from 'lucide-react';
-import backend from '~backend/client';
+import { useBackend } from '../hooks/useBackend';
 
 export default function PerformancePanel() {
+  const backend = useBackend();
+  
   const { data: status } = useQuery({
     queryKey: ['bot-status'],
     queryFn: () => backend.trading.getBotStatus(),
@@ -41,7 +43,7 @@ export default function PerformancePanel() {
     return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
   };
 
-  const isConnected = status.currentBalance > 0;
+  const isConnected = status.hasCredentials && status.currentBalance > 0;
 
   const metrics = [
     {
@@ -91,16 +93,16 @@ export default function PerformancePanel() {
 
   return (
     <div className="space-y-4">
-      {!isConnected && (
+      {!status.hasCredentials && (
         <div className="bg-yellow-900/20 border border-yellow-600 rounded-lg p-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-yellow-400" />
             <p className="text-yellow-400 font-medium">
-              Exchange não conectada
+              Credenciais não configuradas
             </p>
           </div>
           <p className="text-yellow-300 text-sm mt-1">
-            Configure suas credenciais API nas configurações para ver dados reais da conta.
+            Configure suas credenciais API nas configurações para conectar com a exchange e ver dados reais da conta.
           </p>
         </div>
       )}

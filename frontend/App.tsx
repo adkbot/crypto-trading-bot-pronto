@@ -27,6 +27,16 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <div className="min-h-screen bg-gray-950 text-white">
+          <div className="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-800">
+            <div>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                Crypto Trading Bot
+              </h1>
+            </div>
+            <div className="text-sm text-gray-400">
+              Sistema de Trading Automático
+            </div>
+          </div>
           <TradingDashboard />
           <Toaster />
         </div>
