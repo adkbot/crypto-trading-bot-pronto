@@ -59,7 +59,7 @@ export default function TradingLogs() {
     <Card className="bg-gray-900 border-gray-800">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 text-white">
             <FileText className="w-5 h-5 text-blue-400" />
             Logs do Sistema ({logs.length})
           </CardTitle>
@@ -75,8 +75,8 @@ export default function TradingLogs() {
                   onClick={() => setSelectedLevel(level.value)}
                   className={`text-xs ${
                     selectedLevel === level.value 
-                      ? 'bg-blue-600 hover:bg-blue-700' 
-                      : 'border-gray-700'
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white' 
+                      : 'border-gray-700 text-white hover:bg-gray-800'
                   }`}
                 >
                   {level.label}
@@ -90,7 +90,7 @@ export default function TradingLogs() {
               size="sm"
               onClick={() => refetch()}
               disabled={isRefetching}
-              className="border-gray-700"
+              className="border-gray-700 text-white hover:bg-gray-800"
             >
               <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
             </Button>
@@ -102,7 +102,7 @@ export default function TradingLogs() {
           {logs.length === 0 ? (
             <div className="text-center py-8 text-gray-400">
               <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>Nenhum log encontrado</p>
+              <p className="text-white">Nenhum log encontrado</p>
             </div>
           ) : (
             <div className="space-y-2">

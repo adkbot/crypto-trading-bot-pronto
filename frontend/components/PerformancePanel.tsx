@@ -1,7 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, DollarSign, Target, Clock, BarChart3 } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Target, Clock, BarChart3, AlertTriangle } from 'lucide-react';
 import backend from '~backend/client';
 
 export default function PerformancePanel() {
@@ -25,6 +25,9 @@ export default function PerformancePanel() {
   }
 
   const formatCurrency = (value: number) => {
+    if (value === 0) {
+      return 'Não conectado';
+    }
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'USD',
@@ -32,31 +35,36 @@ export default function PerformancePanel() {
   };
 
   const formatPercentage = (value: number) => {
+    if (status.currentBalance === 0) {
+      return 'N/A';
+    }
     return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
   };
+
+  const isConnected = status.currentBalance > 0;
 
   const metrics = [
     {
       title: 'P&L Total',
-      value: formatCurrency(status.totalPnl),
-      percentage: formatPercentage(status.totalPnlPercentage),
+      value: isConnected ? formatCurrency(status.totalPnl) : 'Não conectado',
+      percentage: isConnected ? formatPercentage(status.totalPnlPercentage) : undefined,
       icon: status.totalPnl >= 0 ? TrendingUp : TrendingDown,
-      color: status.totalPnl >= 0 ? 'text-green-400' : 'text-red-400',
-      bgColor: status.totalPnl >= 0 ? 'bg-green-900/20' : 'bg-red-900/20',
+      color: isConnected ? (status.totalPnl >= 0 ? 'text-green-400' : 'text-red-400') : 'text-yellow-400',
+      bgColor: isConnected ? (status.totalPnl >= 0 ? 'bg-green-900/20' : 'bg-red-900/20') : 'bg-yellow-900/20',
     },
     {
       title: 'Saldo Atual',
       value: formatCurrency(status.currentBalance),
-      icon: DollarSign,
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-900/20',
+      icon: isConnected ? DollarSign : AlertTriangle,
+      color: isConnected ? 'text-blue-400' : 'text-yellow-400',
+      bgColor: isConnected ? 'bg-blue-900/20' : 'bg-yellow-900/20',
     },
     {
       title: 'Capital em Risco',
-      value: formatCurrency(status.capitalAtRisk),
+      value: isConnected ? formatCurrency(status.capitalAtRisk) : 'Não conectado',
       icon: Target,
-      color: 'text-yellow-400',
-      bgColor: 'bg-yellow-900/20',
+      color: isConnected ? 'text-yellow-400' : 'text-gray-400',
+      bgColor: isConnected ? 'bg-yellow-900/20' : 'bg-gray-900/20',
     },
     {
       title: 'Posições Abertas',
@@ -74,38 +82,54 @@ export default function PerformancePanel() {
     },
     {
       title: 'Saldo Disponível',
-      value: formatCurrency(status.availableBalance),
-      icon: DollarSign,
-      color: 'text-emerald-400',
-      bgColor: 'bg-emerald-900/20',
+      value: isConnected ? formatCurrency(status.availableBalance) : 'Não conectado',
+      icon: isConnected ? DollarSign : AlertTriangle,
+      color: isConnected ? 'text-emerald-400' : 'text-yellow-400',
+      bgColor: isConnected ? 'bg-emerald-900/20' : 'bg-yellow-900/20',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-      {metrics.map((metric, index) => {
-        const Icon = metric.icon;
-        return (
-          <Card key={index} className={`bg-gray-900 border-gray-800 ${metric.bgColor}`}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-gray-400 flex items-center gap-2">
-                <Icon className={`w-4 h-4 ${metric.color}`} />
-                {metric.title}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className={`text-2xl font-bold ${metric.color}`}>
-                {metric.value}
-              </div>
-              {metric.percentage && (
-                <p className={`text-xs ${metric.color} mt-1`}>
-                  {metric.percentage}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        );
-      })}
+    <div className="space-y-4">
+      {!isConnected && (
+        <div className="bg-yellow-900/20 border border-yellow-600 rounded-lg p-4">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-yellow-400" />
+            <p className="text-yellow-400 font-medium">
+              Exchange não conectada
+            </p>
+          </div>
+          <p className="text-yellow-300 text-sm mt-1">
+            Configure suas credenciais API nas configurações para ver dados reais da conta.
+          </p>
+        </div>
+      )}
+      
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        {metrics.map((metric, index) => {
+          const Icon = metric.icon;
+          return (
+            <Card key={index} className={`bg-gray-900 border-gray-800 ${metric.bgColor}`}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-gray-400 flex items-center gap-2">
+                  <Icon className={`w-4 h-4 ${metric.color}`} />
+                  {metric.title}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className={`text-2xl font-bold ${metric.color}`}>
+                  {metric.value}
+                </div>
+                {metric.percentage && (
+                  <p className={`text-xs ${metric.color} mt-1`}>
+                    {metric.percentage}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -7,7 +7,6 @@ import TradeHistory from './TradeHistory';
 import MarketAnalysis from './MarketAnalysis';
 import TradingLogs from './TradingLogs';
 import BotSettings from './BotSettings';
-import SampleDataButton from './SampleDataButton';
 
 export default function TradingDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -25,7 +24,6 @@ export default function TradingDashboard() {
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <SampleDataButton />
           <BotControls />
         </div>
       </div>
@@ -36,22 +34,22 @@ export default function TradingDashboard() {
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-6 bg-gray-900 border border-gray-800">
-          <TabsTrigger value="overview" className="data-[state=active]:bg-blue-600">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-blue-600 text-white">
             Visão Geral
           </TabsTrigger>
-          <TabsTrigger value="trades" className="data-[state=active]:bg-blue-600">
+          <TabsTrigger value="trades" className="data-[state=active]:bg-blue-600 text-white">
             Posições Abertas
           </TabsTrigger>
-          <TabsTrigger value="history" className="data-[state=active]:bg-blue-600">
+          <TabsTrigger value="history" className="data-[state=active]:bg-blue-600 text-white">
             Histórico
           </TabsTrigger>
-          <TabsTrigger value="analysis" className="data-[state=active]:bg-blue-600">
+          <TabsTrigger value="analysis" className="data-[state=active]:bg-blue-600 text-white">
             Análise
           </TabsTrigger>
-          <TabsTrigger value="logs" className="data-[state=active]:bg-blue-600">
+          <TabsTrigger value="logs" className="data-[state=active]:bg-blue-600 text-white">
             Logs
           </TabsTrigger>
-          <TabsTrigger value="settings" className="data-[state=active]:bg-blue-600">
+          <TabsTrigger value="settings" className="data-[state=active]:bg-blue-600 text-white">
             Configurações
           </TabsTrigger>
         </TabsList>

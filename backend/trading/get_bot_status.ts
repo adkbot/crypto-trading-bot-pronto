@@ -31,9 +31,11 @@ export const getBotStatus = api<void, BotStatus>(
       WHERE DATE(created_at) = CURRENT_DATE
     `;
 
+    // Get account balance from exchange (placeholder - would integrate with real exchange API)
+    const accountBalance = await getAccountBalance();
+
     // Calculate current metrics
     const totalPnl = Number(pnlResult?.total_pnl || 0);
-    const currentBalance = 10000 + totalPnl; // Starting with 10k base
     const capitalAtRisk = openTrades.reduce((sum, trade) => {
       return sum + (Number(trade.quantity) * Number(trade.entry_price));
     }, 0);
@@ -42,9 +44,9 @@ export const getBotStatus = api<void, BotStatus>(
       isRunning: config?.is_active || false,
       isPaused: false,
       totalPnl,
-      totalPnlPercentage: (totalPnl / 10000) * 100,
-      currentBalance,
-      availableBalance: currentBalance - capitalAtRisk,
+      totalPnlPercentage: accountBalance > 0 ? (totalPnl / accountBalance) * 100 : 0,
+      currentBalance: accountBalance,
+      availableBalance: accountBalance - capitalAtRisk,
       capitalAtRisk,
       openTrades: openTrades.length,
       todayTrades: Number(todayTrades?.count || 0),
@@ -52,3 +54,11 @@ export const getBotStatus = api<void, BotStatus>(
     };
   }
 );
+
+// Placeholder function to get account balance from exchange
+// In a real implementation, this would connect to the exchange API
+async function getAccountBalance(): Promise<number> {
+  // This would integrate with the actual exchange API using stored credentials
+  // For now, return 0 to indicate no real balance available
+  return 0;
+}

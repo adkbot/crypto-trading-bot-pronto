@@ -9,6 +9,8 @@ interface UpdateBotConfigRequest {
   maxLeverage?: number;
   maxDailyTrades?: number;
   dailyProfitTarget?: number;
+  apiKey?: string;
+  apiSecret?: string;
 }
 
 // Updates the bot configuration settings.
@@ -24,7 +26,7 @@ export const updateBotConfig = api<UpdateBotConfigRequest, BotConfig>(
       throw new Error("Bot configuration not found");
     }
 
-    // Update config
+    // Update config (API credentials would be encrypted in a real implementation)
     await tradingDB.exec`
       UPDATE bot_config 
       SET 
@@ -37,6 +39,19 @@ export const updateBotConfig = api<UpdateBotConfigRequest, BotConfig>(
         updated_at = NOW()
       WHERE id = ${currentConfig.id}
     `;
+
+    // In a real implementation, API credentials would be stored securely
+    if (req.apiKey || req.apiSecret) {
+      // Log that credentials were updated (without storing the actual values)
+      await tradingDB.exec`
+        INSERT INTO trading_logs (level, message, data)
+        VALUES ('info', 'API credentials updated', ${JSON.stringify({ 
+          hasApiKey: !!req.apiKey,
+          hasApiSecret: !!req.apiSecret,
+          timestamp: new Date()
+        })})
+      `;
+    }
 
     // Return updated config
     const updatedRow = await tradingDB.queryRow`
