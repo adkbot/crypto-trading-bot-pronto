@@ -11,6 +11,7 @@ import TradingChart from './TradingChart';
 import AssetCarousel from './AssetCarousel';
 import RealTimeAnalysis from './RealTimeAnalysis';
 import SystemStatus from './SystemStatus';
+import AutoTradingStatus from './AutoTradingStatus';
 
 export default function TradingDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -26,7 +27,7 @@ export default function TradingDashboard() {
             Crypto Trading Bot
           </h1>
           <p className="text-gray-400 mt-1">
-            Sistema Avançado de Day Trade com Análise Wyckoff, VWAP e SPX GEx
+            Sistema Avançado de Day Trade com Análise Wyckoff, VWAP e SPX GEx - Execução Automática
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -42,6 +43,9 @@ export default function TradingDashboard() {
 
       {/* Performance Overview */}
       <PerformancePanel />
+
+      {/* Auto Trading Status */}
+      <AutoTradingStatus />
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">

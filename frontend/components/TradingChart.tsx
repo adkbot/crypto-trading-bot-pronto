@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createChart, IChartApi, ISeriesApi, CandlestickData, LineData } from 'lightweight-charts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
-import { TrendingUp, RefreshCw } from 'lucide-react';
+import { TrendingUp, RefreshCw, AlertTriangle } from 'lucide-react';
 import backend from '~backend/client';
 
 interface TradingChartProps {
@@ -21,12 +20,10 @@ export default function TradingChart({
   onTimeframeChange 
 }: TradingChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
-  const candlestickSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
-  const vwapSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [chartError, setChartError] = useState<string | null>(null);
 
-  const { data: chartData, refetch } = useQuery({
+  const { data: chartData, refetch, error } = useQuery({
     queryKey: ['chart-data', symbol, timeframe],
     queryFn: () => backend.trading.getChartData({ symbol, timeframe }),
     refetchInterval: 5000, // Update every 5 seconds
@@ -47,105 +44,207 @@ export default function TradingChart({
     { value: '1d', label: '1d' },
   ];
 
-  // Initialize chart
+  // Initialize chart with Canvas-based implementation
   useEffect(() => {
-    if (!chartContainerRef.current) return;
+    if (!chartContainerRef.current || !chartData) return;
 
-    const chart = createChart(chartContainerRef.current, {
-      width: chartContainerRef.current.clientWidth,
-      height: 400,
-      layout: {
-        background: { color: '#0f172a' },
-        textColor: '#e2e8f0',
-      },
-      grid: {
-        vertLines: { color: '#1e293b' },
-        horzLines: { color: '#1e293b' },
-      },
-      crosshair: {
-        mode: 1,
-      },
-      rightPriceScale: {
-        borderColor: '#334155',
-      },
-      timeScale: {
-        borderColor: '#334155',
-        timeVisible: true,
-        secondsVisible: false,
-      },
-    });
+    try {
+      setChartError(null);
+      
+      // Clear previous content
+      chartContainerRef.current.innerHTML = '';
+      
+      // Create canvas element
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      if (!ctx) {
+        setChartError('Não foi possível inicializar o contexto do gráfico');
+        return;
+      }
 
-    // Add candlestick series
-    const candlestickSeries = chart.addCandlestickSeries({
-      upColor: '#10b981',
-      downColor: '#ef4444',
-      borderDownColor: '#ef4444',
-      borderUpColor: '#10b981',
-      wickDownColor: '#ef4444',
-      wickUpColor: '#10b981',
-    });
+      // Set canvas size
+      canvas.width = chartContainerRef.current.clientWidth;
+      canvas.height = 400;
+      canvas.style.width = '100%';
+      canvas.style.height = '400px';
+      canvas.style.backgroundColor = '#0f172a';
+      
+      chartContainerRef.current.appendChild(canvas);
 
-    // Add VWAP line series
-    const vwapSeries = chart.addLineSeries({
-      color: '#3b82f6',
-      lineWidth: 2,
-      title: 'VWAP',
-    });
+      // Draw simple candlestick chart
+      const candles = chartData.candles.slice(-50); // Show last 50 candles
+      const vwapData = chartData.vwap.slice(-50);
+      
+      if (candles.length === 0) {
+        setChartError('Nenhum dado de vela disponível');
+        return;
+      }
 
-    chartRef.current = chart;
-    candlestickSeriesRef.current = candlestickSeries;
-    vwapSeriesRef.current = vwapSeries;
+      // Calculate price range
+      const prices = candles.flatMap(c => [c.high, c.low]);
+      const minPrice = Math.min(...prices);
+      const maxPrice = Math.max(...prices);
+      const priceRange = maxPrice - minPrice;
+      const padding = priceRange * 0.1;
 
-    // Handle resize
-    const handleResize = () => {
-      if (chartContainerRef.current && chartRef.current) {
-        chartRef.current.applyOptions({
-          width: chartContainerRef.current.clientWidth,
+      const chartMinPrice = minPrice - padding;
+      const chartMaxPrice = maxPrice + padding;
+      const chartPriceRange = chartMaxPrice - chartMinPrice;
+
+      // Chart dimensions
+      const chartWidth = canvas.width - 80; // Leave space for price labels
+      const chartHeight = canvas.height - 60; // Leave space for time labels
+      const chartStartX = 40;
+      const chartStartY = 20;
+
+      // Draw background grid
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      
+      // Horizontal grid lines
+      for (let i = 0; i <= 10; i++) {
+        const y = chartStartY + (chartHeight / 10) * i;
+        ctx.beginPath();
+        ctx.moveTo(chartStartX, y);
+        ctx.lineTo(chartStartX + chartWidth, y);
+        ctx.stroke();
+      }
+
+      // Vertical grid lines
+      for (let i = 0; i <= 10; i++) {
+        const x = chartStartX + (chartWidth / 10) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, chartStartY);
+        ctx.lineTo(x, chartStartY + chartHeight);
+        ctx.stroke();
+      }
+
+      // Draw price labels
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '12px Arial';
+      ctx.textAlign = 'right';
+      
+      for (let i = 0; i <= 5; i++) {
+        const price = chartMaxPrice - (chartPriceRange / 5) * i;
+        const y = chartStartY + (chartHeight / 5) * i;
+        ctx.fillText(price.toFixed(2), chartStartX - 5, y + 4);
+      }
+
+      // Draw candlesticks
+      const candleWidth = Math.max(2, chartWidth / candles.length - 2);
+      
+      candles.forEach((candle, index) => {
+        const x = chartStartX + (chartWidth / candles.length) * index + (chartWidth / candles.length) / 2;
+        
+        // Calculate y positions
+        const openY = chartStartY + chartHeight - ((candle.open - chartMinPrice) / chartPriceRange) * chartHeight;
+        const closeY = chartStartY + chartHeight - ((candle.close - chartMinPrice) / chartPriceRange) * chartHeight;
+        const highY = chartStartY + chartHeight - ((candle.high - chartMinPrice) / chartPriceRange) * chartHeight;
+        const lowY = chartStartY + chartHeight - ((candle.low - chartMinPrice) / chartPriceRange) * chartHeight;
+
+        // Determine candle color
+        const isGreen = candle.close > candle.open;
+        ctx.fillStyle = isGreen ? '#10b981' : '#ef4444';
+        ctx.strokeStyle = isGreen ? '#10b981' : '#ef4444';
+        ctx.lineWidth = 1;
+
+        // Draw wick
+        ctx.beginPath();
+        ctx.moveTo(x, highY);
+        ctx.lineTo(x, lowY);
+        ctx.stroke();
+
+        // Draw body
+        const bodyTop = Math.min(openY, closeY);
+        const bodyHeight = Math.abs(closeY - openY);
+        
+        if (bodyHeight < 1) {
+          // Doji - draw line
+          ctx.beginPath();
+          ctx.moveTo(x - candleWidth/2, openY);
+          ctx.lineTo(x + candleWidth/2, openY);
+          ctx.stroke();
+        } else {
+          // Normal candle
+          ctx.fillRect(x - candleWidth/2, bodyTop, candleWidth, bodyHeight);
+        }
+      });
+
+      // Draw VWAP line
+      if (vwapData.length > 0) {
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        vwapData.forEach((vwap, index) => {
+          const x = chartStartX + (chartWidth / vwapData.length) * index + (chartWidth / vwapData.length) / 2;
+          const y = chartStartY + chartHeight - ((vwap.value - chartMinPrice) / chartPriceRange) * chartHeight;
+          
+          if (index === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
         });
+        
+        ctx.stroke();
       }
-    };
 
-    window.addEventListener('resize', handleResize);
+      // Draw legend
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '14px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${symbol} - ${timeframe}`, chartStartX, chartStartY + chartHeight + 20);
+      
+      // VWAP legend
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillText('VWAP', chartStartX + 150, chartStartY + chartHeight + 20);
 
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      if (chartRef.current) {
-        chartRef.current.remove();
-      }
-    };
-  }, []);
-
-  // Update chart data
-  useEffect(() => {
-    if (!chartData || !candlestickSeriesRef.current || !vwapSeriesRef.current) return;
-
-    const candleData: CandlestickData[] = chartData.candles.map(candle => ({
-      time: candle.timestamp as any,
-      open: candle.open,
-      high: candle.high,
-      low: candle.low,
-      close: candle.close,
-    }));
-
-    const vwapData: LineData[] = chartData.vwap.map(point => ({
-      time: point.timestamp as any,
-      value: point.value,
-    }));
-
-    candlestickSeriesRef.current.setData(candleData);
-    vwapSeriesRef.current.setData(vwapData);
-
-    // Fit content
-    if (chartRef.current) {
-      chartRef.current.timeScale().fitContent();
+    } catch (error) {
+      console.error('Chart rendering error:', error);
+      setChartError('Erro ao renderizar o gráfico');
     }
-  }, [chartData]);
+  }, [chartData, symbol, timeframe]);
 
   const handleRefresh = async () => {
     setIsLoading(true);
-    await refetch();
-    setIsLoading(false);
+    try {
+      await refetch();
+    } catch (error) {
+      console.error('Chart refresh error:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  if (error || chartError) {
+    return (
+      <Card className="bg-gray-900 border-gray-800">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-white">
+            <TrendingUp className="w-5 h-5 text-blue-400" />
+            Gráfico de Trading - {symbol}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center h-96 bg-gray-950/50 rounded-lg">
+            <div className="text-center">
+              <AlertTriangle className="w-12 h-12 mx-auto mb-4 text-yellow-400" />
+              <p className="text-white mb-2">Erro ao carregar o gráfico</p>
+              <p className="text-gray-400 text-sm mb-4">
+                {chartError || 'Falha na conexão com os dados de mercado'}
+              </p>
+              <Button onClick={handleRefresh} variant="outline" className="border-gray-700 text-white">
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Tentar Novamente
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="bg-gray-900 border-gray-800">
@@ -199,7 +298,16 @@ export default function TradingChart({
         </div>
       </CardHeader>
       <CardContent>
-        <div ref={chartContainerRef} className="w-full" />
+        {!chartData ? (
+          <div className="flex items-center justify-center h-96 bg-gray-950/50 rounded-lg">
+            <div className="text-center">
+              <RefreshCw className="w-8 h-8 mx-auto mb-4 text-blue-400 animate-spin" />
+              <p className="text-white">Carregando dados do gráfico...</p>
+            </div>
+          </div>
+        ) : (
+          <div ref={chartContainerRef} className="w-full h-96" />
+        )}
       </CardContent>
     </Card>
   );

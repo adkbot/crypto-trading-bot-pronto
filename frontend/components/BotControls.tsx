@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { Play, Pause, Square, Activity } from 'lucide-react';
+import { Play, Pause, Square, Activity, Zap } from 'lucide-react';
 import backend from '~backend/client';
 
 export default function BotControls() {
@@ -24,6 +24,15 @@ export default function BotControls() {
         description: data.message,
       });
       queryClient.invalidateQueries({ queryKey: ['bot-status'] });
+      
+      // If starting the bot, also trigger automatic systems
+      if (data.isActive) {
+        toast({
+          title: 'Sistema Automático Ativado',
+          description: 'Análise em tempo real e execução automática de trades iniciadas',
+          duration: 5000,
+        });
+      }
     },
     onError: (error) => {
       console.error('Bot control error:', error);
@@ -49,12 +58,12 @@ export default function BotControls() {
         variant={isRunning ? 'default' : 'secondary'}
         className={`flex items-center gap-2 px-3 py-1 ${
           isRunning 
-            ? 'bg-green-600 hover:bg-green-700' 
-            : 'bg-gray-600 hover:bg-gray-700'
+            ? 'bg-green-600 hover:bg-green-700 text-white' 
+            : 'bg-gray-600 hover:bg-gray-700 text-white'
         }`}
       >
-        <Activity className="w-4 h-4" />
-        {isRunning ? 'Ativo' : isPaused ? 'Pausado' : 'Parado'}
+        {isRunning ? <Zap className="w-4 h-4" /> : <Activity className="w-4 h-4" />}
+        {isRunning ? 'Automático' : isPaused ? 'Pausado' : 'Parado'}
       </Badge>
 
       {/* Control Buttons */}
@@ -63,10 +72,10 @@ export default function BotControls() {
           onClick={() => handleControl('start')}
           disabled={isRunning || controlMutation.isPending}
           size="sm"
-          className="bg-green-600 hover:bg-green-700"
+          className="bg-green-600 hover:bg-green-700 text-white"
         >
           <Play className="w-4 h-4 mr-2" />
-          Iniciar
+          Iniciar Automático
         </Button>
 
         <Button
@@ -85,9 +94,10 @@ export default function BotControls() {
           disabled={!isRunning || controlMutation.isPending}
           size="sm"
           variant="destructive"
+          className="bg-red-600 hover:bg-red-700 text-white"
         >
           <Square className="w-4 h-4 mr-2" />
-          Parar
+          Parar Tudo
         </Button>
       </div>
     </div>

@@ -41,10 +41,10 @@ export default function TradingLogs() {
 
   const getLevelColor = (level: string) => {
     switch (level) {
-      case 'info': return 'bg-blue-600 hover:bg-blue-700';
-      case 'warning': return 'bg-yellow-600 hover:bg-yellow-700';
-      case 'error': return 'bg-red-600 hover:bg-red-700';
-      default: return 'bg-gray-600 hover:bg-gray-700';
+      case 'info': return 'bg-blue-600 hover:bg-blue-700 text-white';
+      case 'warning': return 'bg-yellow-600 hover:bg-yellow-700 text-white';
+      case 'error': return 'bg-red-600 hover:bg-red-700 text-white';
+      default: return 'bg-gray-600 hover:bg-gray-700 text-white';
     }
   };
 
@@ -73,10 +73,10 @@ export default function TradingLogs() {
                   variant={selectedLevel === level.value ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setSelectedLevel(level.value)}
-                  className={`text-xs ${
+                  className={`text-xs text-white ${
                     selectedLevel === level.value 
-                      ? 'bg-blue-600 hover:bg-blue-700 text-white' 
-                      : 'border-gray-700 text-white hover:bg-gray-800'
+                      ? 'bg-blue-600 hover:bg-blue-700 border-blue-600' 
+                      : 'border-gray-700 bg-gray-800 hover:bg-gray-700'
                   }`}
                 >
                   {level.label}
@@ -90,7 +90,7 @@ export default function TradingLogs() {
               size="sm"
               onClick={() => refetch()}
               disabled={isRefetching}
-              className="border-gray-700 text-white hover:bg-gray-800"
+              className="border-gray-700 text-white bg-gray-800 hover:bg-gray-700"
             >
               <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
             </Button>
@@ -100,8 +100,8 @@ export default function TradingLogs() {
       <CardContent>
         <ScrollArea className="h-96">
           {logs.length === 0 ? (
-            <div className="text-center py-8 text-gray-400">
-              <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
+            <div className="text-center py-8">
+              <FileText className="w-12 h-12 mx-auto mb-4 opacity-50 text-gray-400" />
               <p className="text-white">Nenhum log encontrado</p>
             </div>
           ) : (
