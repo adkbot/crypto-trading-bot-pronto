@@ -1,0 +1,1 @@
+{"id": "crypto-trading-bot-snai", "lang": "typescript"}
